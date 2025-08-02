@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Mes Vidéos YouTube</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #f9f9f9;
+      color: #222;
+    }
+    header {
+      background: #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      text-align: center;
+      padding: 20px;
+    }
+    header img {
+      max-height: 120px;
+      border-radius: 6px;
+    }
+    header h1 {
+      margin: 10px 0 5px;
+      font-size: 26px;
+    }
+    header p {
+      margin: 0;
+      font-size: 14px;
+      color: #666;
+    }
+    .stats-globales {
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      margin: 15px 0;
+      font-size: 15px;
+      color: #444;
+    }
+    .container {
+      max-width: 1100px;
+      margin: auto;
+      padding: 20px;
+    }
+    .video-card {
+      background: #fff;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+    .video-card iframe {
+      width: 100%;
+      height: 250px;
+      border: none;
+    }
+    .video-content {
+      padding: 15px;
+    }
+    .video-title {
+      font-size: 18px;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+    .video-description {
+      font-size: 14px;
+      color: #555;
+      margin-bottom: 10px;
+    }
+    .video-stats {
+      font-size: 13px;
+      color: #888;
+    }
+    @media (min-width: 700px) {
+      .video-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <img id="channel-banner" src="" alt="Bannière chaîne">
+  <h1 id="channel-name"></h1>
+  <p id="channel-description"></p>
+  <div class="stats-globales">
+    <span id="subscribers"></span>
+    <span id="total-views"></span>
+    <span id="total-videos"></span>
+  </div>
+</header>
+
+<div class="container">
+  <div class="video-grid" id="videos"></div>
+</div>
+
+<script>
+const API_KEY = "AIzaSyD1rvZd5dlzNyxVCRDk_tdtdz-ZjlHUnJ8";
+const CHANNEL_ID = "UCqPSnuN1APgsOHnyoK1vDHA";
+const MAX_RESULTS = 8;
+
+// Infos chaîne
+fetch(`https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics,brandingSettings&id=${CHANNEL_ID}&key=${API_KEY}`)
+  .then(res => res.json())
+  .then(data => {
+    const channel = data.items[0];
+    document.getElementById("channel-name").textContent = channel.snippet.title;
+    document.getElementById("channel-description").textContent = channel.snippet.description || "";
+    document.getElementById("channel-banner").src = channel.brandingSettings.image.bannerExternalUrl || "";
+    document.getElementById("subscribers").textContent = `👥 ${parseInt(channel.statistics.subscriberCount).toLocaleString()} abonnés`;
+    document.getElementById("total-views").textContent = `👁 ${parseInt(channel.statistics.viewCount).toLocaleString()} vues totales`;
+    document.getElementById("total-videos").textContent = `🎥 ${parseInt(channel.statistics.videoCount).toLocaleString()} vidéos`;
+  });
+
+// Dernières vidéos
+fetch(`https://www.googleapis.com/youtube/v3/search?key=${API_KEY}&channelId=${CHANNEL_ID}&part=snippet,id&order=date&maxResults=${MAX_RESULTS}`)
+  .then(res => res.json())
+  .then(data => {
+    data.items.forEach(item => {
+      if (item.id.videoId) {
+        fetch(`https://www.googleapis.com/youtube/v3/videos?part=statistics&id=${item.id.videoId}&key=${API_KEY}`)
+          .then(res => res.json())
+          .then(statsData => {
+            const stats = statsData.items[0].statistics;
+            document.getElementById("videos").innerHTML += `
+              <div class="video-card">
+                <iframe src="https://www.youtube.com/embed/${item.id.videoId}" allowfullscreen></iframe>
+                <div class="video-content">
+                  <div class="video-title">${item.snippet.title}</div>
+                  <div class="video-description">${item.snippet.description.substring(0, 120)}...</div>
+                  <div class="video-stats">
+                    👁 ${parseInt(stats.viewCount).toLocaleString()} vues |
+                    👍 ${stats.likeCount ? parseInt(stats.likeCount).toLocaleString() : 0} likes
+                  </div>
+                </div>
+              </div>
+            `;
+          });
+      }
+    });
+  });
+</script>
+
+</body>
+</html>
